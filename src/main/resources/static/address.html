@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Address Information</title>
+</head>
+<body>
+    <h1>Address Information</h1>
+    <form id="addressForm">
+        <input type="text" id="houseNumber" placeholder="House Number"><br>
+        <input type="text" id="street" placeholder="Street"><br>
+        <input type="text" id="city" placeholder="City"><br>
+        <input type="text" id="province" placeholder="Province"><br>
+        <input type="text" id="country" placeholder="Country"><br>
+        <input type="text" id="postalCode" placeholder="Postal Code"><br>
+        <button type="submit">Submit</button>
+    </form>
+    
+    <script>
+        const token = localStorage.getItem('token');
+        const params = new URLSearchParams(window.location.search);
+        const trackingId = params.get('trackingId');
+        
+        document.getElementById('addressForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            await fetch(`/api/applications/${trackingId}/address`, {
+                method: 'POST',
+                headers: {
+                    'Authorization': 'Bearer ' + token,
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    houseNumber: document.getElementById('houseNumber').value,
+                    street: document.getElementById('street').value,
+                    city: document.getElementById('city').value,
+                    province: document.getElementById('province').value,
+                    country: document.getElementById('country').value,
+                    postalCode: document.getElementById('postalCode').value
+                })
+            });
+            
+            alert('Address submitted! Application complete.');
+            window.location.href = '/dashboard.html';
+        });
+    </script>
+</body>
+</html>

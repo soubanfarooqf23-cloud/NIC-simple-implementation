@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Review Applications</title>
+    <style>
+        body { font-family: Arial; margin: 20px; }
+        .app-card { border: 1px solid #ccc; padding: 15px; margin: 10px 0; }
+        .app-details { display: none; margin-top: 10px; background: #f9f9f9; padding: 10px; }
+        img { max-width: 200px; }
+        button { margin: 5px; padding: 8px 15px; }
+    </style>
+</head>
+<body>
+    <h1>Review Applications</h1>
+    <button onclick="window.location.href='/dashboard.html'">Back to Dashboard</button>
+    <button onclick="loadQueue()">Refresh Queue</button>
+    <hr>
+    <div id="queue"></div>
+    
+    <script>
+        const token = localStorage.getItem('token');
+        
+        async function loadQueue() {
+            const response = await fetch('/api/review/queue', {
+                headers: {'Authorization': 'Bearer ' + token}
+            });
+            const apps = await response.json();
+            
+            let html = '';
+            for (const app of apps) {
+                html += `
+                    <div class="app-card">
+                        <h3>Tracking ID: ${app.trackingId}</h3>
+                        <p><strong>Status:</strong> ${app.status}</p>
+                        <p><strong>User:</strong> ${app.user.userName}</p>
+                        <p><strong>Created:</strong> ${new Date(app.createdAt).toLocaleString()}</p>
+                        <button onclick="toggleDetails(${app.trackingId})">View Details</button>
+                        <button onclick="approve(${app.trackingId})">Approve</button>
+                        <button onclick="reject(${app.trackingId})">Reject</button>
+                        <div id="details-${app.trackingId}" class="app-details"></div>
+                    </div>
+                `;
+            }
+            document.getElementById('queue').innerHTML = html || '<p>No applications in queue</p>';
+        }
+        
+        async function toggleDetails(trackingId) {
+            const detailsDiv = document.getElementById(`details-${trackingId}`);
+            if (detailsDiv.style.display === 'block') {
+                detailsDiv.style.display = 'none';
+                return;
+            }
+            
+            const response = await fetch(`/api/review/${trackingId}`, {
+                headers: {'Authorization': 'Bearer ' + token}
+            });
+            const data = await response.json();
+            
+            let html = '<h4>Application Details</h4>';
+            
+            if (data.picture) {
+                html += `<p><strong>Picture:</strong><br><img src="/api/applications/${trackingId}/picture" /></p>`;
+            }
+            
+            if (data.demographic) {
+                const d = data.demographic;
+                html += `
+                    <p><strong>Demographic:</strong><br>
+                    Name: ${d.firstName} ${d.lastName}<br>
+                    DOB: ${d.dateOfBirth}<br>
+                    Gender: ${d.gender}<br>
+                    Mother: ${d.motherName}<br>
+                    Father: ${d.fatherName}</p>
+                `;
+            }
+            
+            if (data.address) {
+                const a = data.address;
+                html += `
+                    <p><strong>Address:</strong><br>
+                    ${a.houseNumber} ${a.street}<br>
+                    ${a.city}, ${a.province}<br>
+                    ${a.country} - ${a.postalCode}</p>
+                `;
+            }
+            
+            detailsDiv.innerHTML = html;
+            detailsDiv.style.display = 'block';
+        }
+        
+        async function approve(trackingId) {
+            if (!confirm('Approve this application?')) return;
+            await fetch(`/api/review/${trackingId}/approve`, {
+                method: 'POST',
+                headers: {'Authorization': 'Bearer ' + token}
+            });
+            alert('Approved!');
+            loadQueue();
+        }
+        
+        async function reject(trackingId) {
+            if (!confirm('Reject this application?')) return;
+            await fetch(`/api/review/${trackingId}/reject`, {
+                method: 'POST',
+                headers: {'Authorization': 'Bearer ' + token}
+            });
+            alert('Rejected!');
+            loadQueue();
+        }
+        
+        loadQueue();
+    </script>
+</body>
+</html>

@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Admin Panel</title>
+</head>
+<body>
+    <h1>Admin Panel</h1>
+    <h2>Create User</h2>
+    <form id="createUserForm">
+        <input type="text" id="userName" placeholder="Username" required><br>
+        <input type="password" id="password" placeholder="Password" required><br>
+        <button type="submit">Create User</button>
+    </form>
+    
+    <h2>All Users</h2>
+    <button onclick="loadUsers()">Load Users</button>
+    <div id="usersList"></div>
+    
+    <script>
+        const token = localStorage.getItem('token');
+        
+        document.getElementById('createUserForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            await fetch('/api/admin/users', {
+                method: 'POST',
+                headers: {
+                    'Authorization': 'Bearer ' + token,
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    userName: document.getElementById('userName').value,
+                    password: document.getElementById('password').value
+                })
+            });
+            alert('User created!');
+            loadUsers();
+        });
+        
+        async function loadUsers() {
+            const response = await fetch('/api/admin/users', {
+                headers: {'Authorization': 'Bearer ' + token}
+            });
+            const users = await response.json();
+            let html = '<ul>';
+            users.forEach(user => {
+                html += `<li>${user.userName} - ${user.status}</li>`;
+            });
+            html += '</ul>';
+            document.getElementById('usersList').innerHTML = html;
+        }
+    </script>
+</body>
+</html>

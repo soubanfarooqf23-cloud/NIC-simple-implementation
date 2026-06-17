@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Demographic Information</title>
+</head>
+<body>
+    <h1>Demographic Information</h1>
+    <form id="demoForm">
+        <input type="text" id="firstName" placeholder="First Name" required><br>
+        <input type="text" id="lastName" placeholder="Last Name" required><br>
+        <input type="date" id="dateOfBirth" required><br>
+        <select id="gender" required>
+            <option value="MALE">Male</option>
+            <option value="FEMALE">Female</option>
+            <option value="OTHER">Other</option>
+        </select><br>
+        <input type="text" id="motherName" placeholder="Mother Name"><br>
+        <input type="text" id="fatherName" placeholder="Father Name"><br>
+        <button type="submit">Submit</button>
+    </form>
+    
+    <script>
+        const token = localStorage.getItem('token');
+        const params = new URLSearchParams(window.location.search);
+        const trackingId = params.get('trackingId');
+        
+        document.getElementById('demoForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const response = await fetch(`/api/applications/${trackingId}/demographic`, {
+                method: 'POST',
+                headers: {
+                    'Authorization': 'Bearer ' + token,
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    firstName: document.getElementById('firstName').value,
+                    lastName: document.getElementById('lastName').value,
+                    dateOfBirth: document.getElementById('dateOfBirth').value,
+                    gender: document.getElementById('gender').value,
+                    motherName: document.getElementById('motherName').value,
+                    fatherName: document.getElementById('fatherName').value
+                })
+            });
+            
+            if (response.ok) {
+                alert('Demographic data submitted!');
+                window.location.href = '/address.html?trackingId=' + trackingId;
+            } else {
+                alert('Error: Record already exists or invalid data');
+            }
+        });
+    </script>
+</body>
+</html>

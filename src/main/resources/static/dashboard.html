@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Dashboard</title>
+</head>
+<body>
+    <h1>NIC System Dashboard</h1>
+    <div id="userInfo"></div>
+    <hr>
+    <h2>Actions</h2>
+    <button onclick="createApplication()">Apply for NIC</button>
+    <button onclick="viewMyApplications()">My Applications</button>
+    <button onclick="logout()">Logout</button>
+    <hr>
+    <div id="content"></div>
+    
+    <script>
+        const token = localStorage.getItem('token');
+        if (!token) window.location.href = '/login.html';
+        
+        async function fetchWithAuth(url, options = {}) {
+            options.headers = {...options.headers, 'Authorization': 'Bearer ' + token};
+            return fetch(url, options);
+        }
+        
+        async function loadUserInfo() {
+            const response = await fetchWithAuth('/api/auth/me');
+            const user = await response.json();
+            document.getElementById('userInfo').innerHTML = `Welcome, ${user.userName}`;
+        }
+        
+        async function createApplication() {
+            const response = await fetchWithAuth('/api/applications', {method: 'POST'});
+            const app = await response.json();
+            alert('Application created! Tracking ID: ' + app.trackingId);
+            window.location.href = '/upload-picture.html?trackingId=' + app.trackingId;
+        }
+        
+        async function viewMyApplications() {
+            const response = await fetchWithAuth('/api/applications/my');
+            const apps = await response.json();
+            let html = '<h3>My Applications</h3><ul>';
+            apps.forEach(app => {
+                html += `<li>Tracking ID: ${app.trackingId} - Status: ${app.status} 
+                    <button onclick="window.location.href='/tracking.html?trackingId=${app.trackingId}'">Track</button>
+                    </li>`;
+            });
+            html += '</ul>';
+            document.getElementById('content').innerHTML = html;
+        }
+        
+        function logout() {
+            localStorage.removeItem('token');
+            window.location.href = '/login.html';
+        }
+        
+        loadUserInfo();
+    </script>
+</body>
+</html>

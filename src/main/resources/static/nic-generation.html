@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>NIC Generation</title>
+    <style>
+        body { font-family: Arial; margin: 20px; }
+        .app-card { border: 1px solid #ccc; padding: 15px; margin: 10px 0; }
+        button { margin: 5px; padding: 8px 15px; }
+    </style>
+</head>
+<body>
+    <h1>NIC Generation & Closure</h1>
+    <button onclick="window.location.href='/dashboard.html'">Back to Dashboard</button>
+    <button onclick="loadApproved()">Refresh</button>
+    <hr>
+    <div id="approved"></div>
+    
+    <script>
+        const token = localStorage.getItem('token');
+        
+        async function loadApproved() {
+            const response = await fetch('/api/review/queue', {
+                headers: {'Authorization': 'Bearer ' + token}
+            });
+            const apps = await response.json();
+            const approved = apps.filter(app => app.status === 'APPROVED');
+            
+            let html = '';
+            for (const app of approved) {
+                html += `
+                    <div class="app-card">
+                        <h3>Tracking ID: ${app.trackingId}</h3>
+                        <p><strong>User:</strong> ${app.user.userName}</p>
+                        <p><strong>Status:</strong> ${app.status}</p>
+                        <button onclick="generateNic(${app.trackingId})">Generate NIC</button>
+                        <button onclick="closeApplication(${app.trackingId})">Close Application</button>
+                    </div>
+                `;
+            }
+            document.getElementById('approved').innerHTML = html || '<p>No approved applications</p>';
+        }
+        
+        async function generateNic(trackingId) {
+            if (!confirm('Generate NIC for this application?')) return;
+            const response = await fetch(`/api/nic/${trackingId}/generate`, {
+                method: 'POST',
+                headers: {'Authorization': 'Bearer ' + token}
+            });
+            const data = await response.json();
+            alert(`NIC Generated: ${data.nicNumber}`);
+            loadApproved();
+        }
+        
+        async function closeApplication(trackingId) {
+            if (!confirm('Close this application?')) return;
+            await fetch(`/api/nic/${trackingId}/close`, {
+                method: 'POST',
+                headers: {'Authorization': 'Bearer ' + token}
+            });
+            alert('Application closed!');
+            loadApproved();
+        }
+        
+        loadApproved();
+    </script>
+</body>
+</html>

@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Track Application</title>
+    <style>
+        body { font-family: Arial; margin: 20px; }
+        .info { margin: 10px 0; padding: 10px; background: #f0f0f0; }
+        .nic { font-size: 24px; font-weight: bold; color: green; }
+    </style>
+</head>
+<body>
+    <h1>Application Tracking</h1>
+    <button onclick="window.location.href='/dashboard.html'">Back to Dashboard</button>
+    <hr>
+    <div id="trackingInfo"></div>
+    
+    <script>
+        const token = localStorage.getItem('token');
+        const params = new URLSearchParams(window.location.search);
+        const trackingId = params.get('trackingId');
+        
+        async function loadTracking() {
+            const response = await fetch(`/api/tracking/${trackingId}`, {
+                headers: {'Authorization': 'Bearer ' + token}
+            });
+            const data = await response.json();
+            
+            let html = `
+                <div class="info">
+                    <h3>Tracking ID: ${data.trackingId}</h3>
+                    <p><strong>Status:</strong> ${data.status}</p>
+                    <p><strong>Stage:</strong> ${data.stage || 'N/A'}</p>
+                    <p><strong>Created:</strong> ${new Date(data.createdAt).toLocaleString()}</p>
+                </div>
+            `;
+            
+            if (data.nicNumber && (data.stage === 'PRINTING' || data.status === 'APPROVED')) {
+                html += `<div class="info"><p class="nic">NIC Number: ${data.nicNumber}</p></div>`;
+            }
+            
+            document.getElementById('trackingInfo').innerHTML = html;
+        }
+        
+        loadTracking();
+    </script>
+</body>
+</html>
